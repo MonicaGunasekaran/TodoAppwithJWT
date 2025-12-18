@@ -4,19 +4,23 @@ import com.example.demo.model.UserModel;
 import com.example.demo.repository.UsersRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-
 @Service
 public class UserService {
 
+    private final UsersRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
     @Autowired
-    private UsersRepository userRepository;
+    public UserService(UsersRepository userRepository,
+                       PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
-    // Register user
     public UserModel registerUser(UserModel user) {
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new RuntimeException("User already exists with this email");
@@ -26,14 +30,10 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    // Authenticate user
     public boolean authenticateUser(String email, String rawPassword) {
-        Optional<UserModel> optionalUser = userRepository.findByEmail(email);
+        UserModel user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Invalid credentials"));
 
-        if (optionalUser.isEmpty()) {
-            return false;
-        }
-
-        return passwordEncoder.matches(rawPassword, optionalUser.get().getPassword());
+        return passwordEncoder.matches(rawPassword, user.getPassword());
     }
 }

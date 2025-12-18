@@ -30,16 +30,7 @@ public class TodoService {
 
         return todoRepository.save(existingTodo);
     }
-    public TodoModel updateTodoByTaskName(String task_name, TodoModel updatedTodo) {
-        TodoModel existingTodo = (todoRepository).findByTaskName(task_name)
-                .orElseThrow(() -> new RuntimeException("Todo not found with id: " + task_name));
-
-        existingTodo.setTaskName(updatedTodo.getTaskName());
-        existingTodo.setCompleted(updatedTodo.getCompleted());
-        existingTodo.setDueDateTime(updatedTodo.getDueDateTime());
-
-        return todoRepository.save(existingTodo);
-    }
+   
     public List<ProjectionInterface> getExpiredTodos() {
         return todoRepository.findExpiredTodos();
     }
@@ -81,9 +72,6 @@ public class TodoService {
     }
     public List<PendingTasksOnDue> getDueTasksDesc(){
     	return todoRepository.findDueByOrder();
-    }
-    public int getPendingTasks() {
-    	return todoRepository.pendingTasksCount();
     }
 
 

@@ -1,32 +1,58 @@
 package com.example.demo.controller;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.demo.model.TodoModel;
+import com.example.demo.model.UserModel;
 import com.example.demo.projection.PendingTasksOnDue;
 import com.example.demo.projection.ProjectionInterface;
 import com.example.demo.projection.SortByPendingTasks;
+import com.example.demo.repository.TodoRepository;
+import com.example.demo.repository.UsersRepository;
 import com.example.demo.service.TodoService;
+
+import lombok.RequiredArgsConstructor;
+
 import com.example.demo.ResponseEntity.Response;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/todo")
 public class TodoController {
 
-    @Autowired
-    private TodoService todoService;
+    private final TodoService todoService;
+    private final TodoRepository todoRepository;
+    private final UsersRepository userRepository;
+
 
     @PostMapping("/create")
     public Object createTodo(@RequestBody TodoModel todo) {
-        TodoModel createdTodo = todoService.createTodo(todo);
-        return Response.success("Todo created successfully", createdTodo);
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String email = authentication.getName(); // ✅ works now
+
+        UserModel user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        todo.setUser(user);
+
+        return Response.success(
+                "Todo created successfully",
+                todoRepository.save(todo)
+        );
     }
+
+
    
     @GetMapping("/expired")
     public ResponseEntity<?> getExpiredTodos() {
@@ -63,11 +89,6 @@ public class TodoController {
     public Object getPendingSorted() {
     	List<PendingTasksOnDue> pending=todoService.getDueTasksDesc();
     	return Response.success("Pending Tasks on Due ordered by descending order", pending);
-    }
-    @GetMapping("/pendingTasksCount")
-    public Object getCountOfPendingTasks() {
-    	int pendingCount=todoService.getPendingTasks();
-    	return Response.success("Total Number of Pending Tasks",pendingCount);
     }
  
 }
